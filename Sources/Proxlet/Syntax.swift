@@ -271,6 +271,8 @@ struct CodeTextView: NSViewRepresentable {
         tv.isContinuousSpellCheckingEnabled = false
         tv.textContainerInset = NSSize(width: 6, height: 8)
         tv.isEditable = editable
+        tv.usesFindBar = true
+        tv.isIncrementalSearchingEnabled = true
         // Lays out only what is visible, so large bodies open quickly.
         tv.layoutManager?.allowsNonContiguousLayout = true
         tv.delegate = context.coordinator
