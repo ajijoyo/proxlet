@@ -16,7 +16,20 @@ Requires macOS 14 or later and Xcode / Swift 6 toolchain to build.
 
 ## Install
 
-Download the latest `Proxlet-<version>.dmg` from [Releases](https://github.com/ajijoyo/proxlet/releases), open it, and drag Proxlet to Applications. The app is not notarized, so macOS may require approval in Privacy & Security the first time it opens.
+### Download the app
+
+The easiest way to use Proxlet is to download the latest `Proxlet-<version>.dmg` from [Releases](https://github.com/ajijoyo/proxlet/releases):
+
+1. Open the downloaded `.dmg`.
+2. Drag **Proxlet** to **Applications**.
+3. Open Proxlet from **Applications**.
+4. If macOS blocks the first launch, open **System Settings › Privacy & Security**, approve Proxlet, then open it again.
+
+The app is not notarized, so this approval may be required only on the first launch.
+
+After Proxlet opens, follow the [first-time setup](#first-time-setup) to trust its CA and configure the devices you want to inspect.
+
+### Build from source
 
 To build from source instead:
 
