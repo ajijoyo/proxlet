@@ -97,6 +97,13 @@ struct FlowListView: View {
 
     /// Opening moves any quick-search text into the panel (applied at once), so the list doesn't change under the user.
     private func togglePanel() {
+        // ⌘F in a body/raw text view opens its find bar instead.
+        if let tv = NSApp.keyWindow?.firstResponder as? NSTextView, tv.usesFindBar, !tv.isFieldEditor {
+            let item = NSMenuItem()
+            item.tag = NSTextFinder.Action.showFindInterface.rawValue
+            tv.performFindPanelAction(item)
+            return
+        }
         model.filterPanelShown.toggle()
         guard model.filterPanelShown else { return }
         if !search.isEmpty {
