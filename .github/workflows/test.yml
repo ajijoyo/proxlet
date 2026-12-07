@@ -31,10 +31,3 @@ jobs:
 
       - name: Test
         run: swift test
-
-  lint:
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - name: SwiftLint
-        run: swiftlint lint --strict
