@@ -37,11 +37,11 @@ Langkah berikut: buka CCTV di staging dengan Proxlet menyala, lalu cek format st
 
 ## Fitur
 
-### 5. Resend / edit & resend
-- [ ] Kirim ulang flow dari app dan sebagai tool MCP. Sekarang baru ada export cURL.
+### 5. Edit & resend di app
+- [ ] Ubah method, URL, header, atau body sebelum dikirim ulang dari app. Resend biasa dan tool MCP `resend_flow` (bisa mengubah request) sudah ada.
 
-- Pro: menguji ulang API tanpa mengulang langkah di app.
-- Kontra: request POST/PUT bisa menggandakan data di server. Body biner atau di atas 1 MB tidak bisa dikirim ulang karena log hanya menyimpan placeholder atau potongannya.
+- Pro: mencoba variasi request tanpa AI agent atau script.
+- Kontra: butuh jendela editor baru.
 
 ### 6. Breakpoint
 - [ ] Tahan request atau response untuk diedit sebelum diteruskan.

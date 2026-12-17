@@ -156,6 +156,7 @@ struct FlowListView: View {
             menu.addItem(MenuAction("Add Script", symbol: "curlybraces") {
                 if let name = model.addScript(for: flow.url, method: flow.method) { openWindow(id: "script", value: name) }
             })
+            menu.addItem(MenuAction("Resend", symbol: "arrow.clockwise") { model.resend(flow) })
             menu.addItem(MenuAction("Copy URL") {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(flow.url, forType: .string)

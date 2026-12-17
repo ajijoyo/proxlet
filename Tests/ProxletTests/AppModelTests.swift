@@ -28,7 +28,7 @@ final class AppModelTests: XCTestCase {
         answer = true
         model = AppModel(startProxy: false)
         model.alertHandler = { [unowned self] in alerts.append($0) }
-        model.confirmHandler = { [unowned self] title, _ in
+        model.confirmHandler = { [unowned self] title, _, _ in
             confirms.append(title)
             return answer
         }
@@ -52,6 +52,25 @@ final class AppModelTests: XCTestCase {
         while !condition(), Date() < end { try? await Task.sleep(for: .milliseconds(20)) }
         let held = condition()
         XCTAssertTrue(held, what)
+    }
+
+    // MARK: - Resend
+
+    func testResendConfirmsWritesAndRecordsANewFlow() async throws {
+        try RuleStore.save(MockRule(name: "mock", urlPattern: "https://api.test/*", status: 201, body: "{}"))
+        answer = false
+        model.resend(flow("https://api.test/orders", method: "POST"))
+        XCTAssertEqual(confirms, ["Resend this POST request?"])
+
+        model.recording = false
+        model.resend(flow("https://api.test/orders"))
+        await eventually("recorded even while paused") { model.flows.count == 1 }
+        XCTAssertEqual(model.flows.map(\.method), ["GET"], "the declined POST was not sent")
+        XCTAssertEqual(model.flows.first?.status, 201)
+        XCTAssertEqual(confirms.count, 1)
+
+        model.resend(flow("https://api.test", method: "CONNECT"))
+        XCTAssertEqual(alerts.count, 1)
     }
 
     // MARK: - Map Local

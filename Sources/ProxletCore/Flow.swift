@@ -148,9 +148,9 @@ public struct Flow: Codable, Identifiable, Hashable, Sendable {
     static let maxBody = 1_000_000
 
     /// True when the stored response body is a placeholder (binary) or cut at `maxBody`, i.e. not the real bytes.
-    public var hasPartialResponseBody: Bool {
-        responseBody.hasPrefix("<binary ") || responseBody.hasSuffix(" bytes total>")
-    }
+    public var hasPartialResponseBody: Bool { Self.isPartial(responseBody) }
+
+    static func isPartial(_ body: String) -> Bool { body.hasPrefix("<binary ") || body.hasSuffix(" bytes total>") }
 
     /// UTF-8 text bodies are kept up to 1 MB; binary bodies become a placeholder.
     static func text(_ data: Data) -> String {

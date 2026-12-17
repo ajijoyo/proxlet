@@ -71,6 +71,17 @@ let tools: [Tool] = [
     Tool(name: "export_flow_curl",
          description: "Turn a recorded request into a curl command line.",
          inputSchema: schema(["flow_id": prop("string", "Flow ID of the request to convert")], required: ["flow_id"])),
+    Tool(name: "resend_flow",
+         description: "Send a recorded request again through Proxlet, optionally changed, and return the new flow. Map Local and scripts apply "
+             + "as usual. The server really runs it, so confirm with the user before resending anything but GET or HEAD.",
+         inputSchema: schema([
+             "flow_id": prop("string", "Flow ID of the request to send again"),
+             "method": prop("string", "Use this method instead"),
+             "url": prop("string", "Use this full URL instead"),
+             "headers": .object(["type": "object", "additionalProperties": .object(["type": .array(["string", "null"])]),
+                                 "description": "Headers to add or replace, by name; null removes one"]),
+             "body": prop("string", "Use this body text instead"),
+         ], required: ["flow_id"])),
     Tool(name: "export_flows",
          description: "Save flows to a file as HAR, or as a Charles .chls session (requires Charles). Without flow_ids every flow is saved.",
          inputSchema: schema([

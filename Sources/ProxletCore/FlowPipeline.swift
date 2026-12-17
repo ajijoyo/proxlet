@@ -69,9 +69,13 @@ public final class FlowPipeline: @unchecked Sendable {
         client = HTTPClient(eventLoopGroup: MultiThreadedEventLoopGroup.singleton, configuration: config)
     }
 
-    public func handle(_ original: ProxyRequest) async -> ProxyResponse {
+    public func handle(_ original: ProxyRequest) async -> ProxyResponse { await process(original).response }
+
+    /// `flow` is nil for Proxlet's own pages; `force` records it even while recording is paused.
+    @discardableResult
+    public func process(_ original: ProxyRequest, force: Bool = false) async -> (response: ProxyResponse, flow: Flow?) {
         let started = Date()
-        if let local = LocalPages.response(for: original) { return local }
+        if let local = LocalPages.response(for: original) { return (local, nil) }
         if mapLocalEnabled, let rule = RuleStore.match(method: original.method, url: original.url, device: original.clientDevice) {
             if let delay = rule.delayMs, delay > 0 {
                 try? await Task.sleep(for: .milliseconds(min(delay, MockRule.maxDelayMs)))
@@ -86,9 +90,9 @@ public final class FlowPipeline: @unchecked Sendable {
                 applied = result.applied
                 if !result.errors.isEmpty { error = result.errors.joined(separator: "\n") }
             }
-            store.append(Flow(request: original, response: res, startedAt: started, mocked: true, error: error, scripts: applied),
-                         responseBody: res.body)
-            return res
+            let flow = Flow(request: original, response: res, startedAt: started, mocked: true, error: error, scripts: applied)
+            store.append(flow, force: force, responseBody: res.body)
+            return (res, flow)
         }
         // When a script applies, skip the browser cache both ways so toggling scripts takes effect on the next request.
         let useScripts = scriptsEnabled && scripts.hasMatch(method: original.method, url: original.url, device: original.clientDevice)
@@ -113,9 +117,9 @@ public final class FlowPipeline: @unchecked Sendable {
         let errors = requestRun.errors + responseRun.errors
         if !errors.isEmpty { error = ([error].compactMap { $0 } + errors).joined(separator: "\n") }
         let applied = (requestRun.applied + responseRun.applied).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        store.append(Flow(request: req, response: finalRes, startedAt: started, mocked: false, error: error, scripts: applied),
-                     responseBody: finalRes.body)
-        return finalRes
+        let flow = Flow(request: req, response: finalRes, startedAt: started, mocked: false, error: error, scripts: applied)
+        store.append(flow, force: force, responseBody: finalRes.body)
+        return (finalRes, flow)
     }
 
     // Response is buffered whole; stream it if large downloads matter.

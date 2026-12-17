@@ -182,21 +182,21 @@ final class AppModel {
     }
 
     /// Replaced in tests; the defaults show modal alerts.
-    @ObservationIgnored var confirmHandler: (String, String) -> Bool = AppModel.confirmAlert
+    @ObservationIgnored var confirmHandler: (String, String, String) -> Bool = AppModel.confirmAlert
     @ObservationIgnored var alertHandler: (String) -> Void = AppModel.warningAlert
 
     /// Asks before a destructive action; returns true when confirmed.
-    func confirm(_ title: String, _ detail: String) -> Bool { confirmHandler(title, detail) }
+    func confirm(_ title: String, _ detail: String, button: String = "Delete") -> Bool { confirmHandler(title, detail, button) }
 
     /// Shows a failure; success needs no message.
     func alert(_ text: String) { alertHandler(text) }
 
-    private static func confirmAlert(_ title: String, _ detail: String) -> Bool {
+    private static func confirmAlert(_ title: String, _ detail: String, _ button: String) -> Bool {
         let a = NSAlert()
         a.messageText = title
         a.informativeText = detail
         a.alertStyle = .warning
-        a.addButton(withTitle: "Delete").hasDestructiveAction = true
+        a.addButton(withTitle: button).hasDestructiveAction = true
         a.addButton(withTitle: "Cancel")
         return a.runModal() == .alertFirstButtonReturn
     }
@@ -236,6 +236,17 @@ final class AppModel {
                 $0.running = running
             }
         }
+    }
+
+    /// Sends a recorded request again; the result arrives as a new flow.
+    func resend(_ flow: Flow) {
+        guard let request = flow.resendRequest() else {
+            return alert("This request can't be resent: it is a tunnel or WebSocket, or its body is binary or over 1 MB and wasn't stored in full.")
+        }
+        guard ["GET", "HEAD", "OPTIONS"].contains(flow.method)
+                || confirm("Resend this \(flow.method) request?", "The server runs it again, which may create or change data twice.", button: "Resend")
+        else { return }
+        Task { await pipeline.process(request, force: true) }
     }
 
     func applyFilter() { appliedFilter = filterDraft }

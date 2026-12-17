@@ -294,7 +294,9 @@ final class ProxyHandler: ChannelInboundHandler, RemovableChannelHandler {
         let promise = context.eventLoop.makePromise(of: ProxyResponse.self)
         let flows = self.flows
         let client = self.client
+        let isResend = tunnel == nil && Resend.accepts(head, clientIP: context.channel.remoteAddress?.ipAddress)
         promise.completeWithTask {
+            if isResend { return await Resend.respond(to: body, flows: flows) }
             var withApp = req
             let found = await client.task?.value
             withApp.clientApp = found?.app

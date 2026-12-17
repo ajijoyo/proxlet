@@ -49,6 +49,9 @@ struct FlowDetailView: View {
                 }
                 .labelStyle(.iconOnly).help("Add Script")
                 .fixedSize()
+                Button("Resend", systemImage: "arrow.clockwise") { model.resend(flow) }
+                    .labelStyle(.iconOnly).help("Resend")
+                    .fixedSize()
             }
             if let error = flow.error {
                 Text(error).foregroundStyle(.red).font(.caption).textSelection(.enabled)

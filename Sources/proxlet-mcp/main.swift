@@ -77,7 +77,10 @@ func getFlows(_ a: Args) throws -> String {
 }
 
 func getFlowDetail(_ a: Args) throws -> String {
-    let f = try findFlow(try a.required("flow_id"))
+    try detail(try findFlow(try a.required("flow_id")))
+}
+
+func detail(_ f: Flow) throws -> String {
     let query = URLComponents(string: f.url)?.queryItems?.map { ["name": $0.name, "value": $0.value ?? ""] } ?? []
     var detail = summary(f)
     detail["query_params"] = query
@@ -351,10 +354,10 @@ func getSystemProxyStatus(_: Args) throws -> String {
     return try json(any: ["enabled": SystemProxy.isEnabled(port: port), "host": "127.0.0.1", "port": port])
 }
 
-let handlers: [String: (Args) throws -> String] = [
+let handlers: [String: (Args) async throws -> String] = [
     "get_flows": getFlows, "get_flow_detail": getFlowDetail, "filter_flows": filterFlows,
     "export_flow_curl": { a in FlowQuery.curl(try findFlow(try a.required("flow_id"))) },
-    "export_flows": exportFlows, "clear_session": clearSession,
+    "resend_flow": resendFlow, "export_flows": exportFlows, "clear_session": clearSession,
     "get_websocket_messages": getWebSocketMessages, "list_websocket_sessions": listWebSocketSessions,
     "list_rules": listRules, "create_map_local": createMapLocal, "create_map_local_from_flow": createMapLocalFromFlow,
     "update_map_local": updateMapLocal, "create_scripting_rule": createScriptingRule,
@@ -368,9 +371,9 @@ let handlers: [String: (Args) throws -> String] = [
     "set_access_control_mode": setAccessControlMode, "allow_device": allowDevice, "remove_device": removeDevice,
 ]
 
-func call(_ name: String, _ args: [String: Value]) throws -> String {
+func call(_ name: String, _ args: [String: Value]) async throws -> String {
     guard let handler = handlers[name] else { throw ToolError(message: "Unknown tool \(name)") }
-    return try handler(Args(raw: args))
+    return try await handler(Args(raw: args))
 }
 
 let server = Server(
@@ -378,14 +381,14 @@ let server = Server(
     version: Paths.appVersion,
     instructions: "Proxlet is a local HTTPS debugging proxy. "
         + "Use get_flows/filter_flows/get_flow_detail to inspect traffic, create_map_local or create_map_local_from_flow "
-        + "to mock responses, and create_scripting_rule to rewrite them.",
+        + "to mock responses, create_scripting_rule to rewrite them, and resend_flow to send a recorded request again.",
     capabilities: .init(tools: .init(listChanged: false))
 )
 
 await server.withMethodHandler(ListTools.self) { _ in .init(tools: tools) }
 await server.withMethodHandler(CallTool.self) { params in
     do {
-        return .init(content: [.text(text: try call(params.name, params.arguments ?? [:]), annotations: nil, _meta: nil)], isError: false)
+        return .init(content: [.text(text: try await call(params.name, params.arguments ?? [:]), annotations: nil, _meta: nil)], isError: false)
     } catch {
         return .init(content: [.text(text: error.localizedDescription, annotations: nil, _meta: nil)], isError: true)
     }

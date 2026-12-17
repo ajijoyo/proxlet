@@ -89,6 +89,7 @@ New devices on your Wi-Fi are **asked before they can use the proxy** (Allow / D
 ### Flows
 
 - The sidebar groups traffic by **Pinned**, **Apps** and **Domains** (host › path tree). Right-click for Pin, Map Local, Add Script, SSL Proxying and **Delete … Flows**. Filter hosts with the field at the bottom (⌘⇧F).
+- **Resend** (right-click or the detail button) sends a recorded request again, with Map Local and scripts applied. Anything but GET, HEAD or OPTIONS asks first.
 - The toolbar quick search filters by URL or method.
 - **Filter** button (⌘F) opens the advanced filter: rows of *field · matching · text*, combined with AND / OR. Edits apply on **Apply** or ↩. Shortcuts: ⌘N new row, ⌘↑ / ⌘↓ move between rows, ⌘B all rows on/off, Esc hide.
 - **Play / Pause** stops recording without stopping the proxy. **Clear** deletes all flows.
@@ -156,7 +157,7 @@ claude mcp add proxlet -- /Applications/Proxlet.app/Contents/MacOS/proxlet-mcp
 
 | Area                | Tools                                                                                                                                                              |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Flows               | `get_flows`, `get_flow_detail`, `filter_flows`, `export_flow_curl`, `export_flows`, `clear_session`                                                                |
+| Flows               | `get_flows`, `get_flow_detail`, `filter_flows`, `export_flow_curl`, `resend_flow`, `export_flows`, `clear_session`                                                 |
 | WebSocket           | `list_websocket_sessions`, `get_websocket_messages`                                                                                                                |
 | Map Local / Scripts | `list_rules`, `create_map_local`, `create_map_local_from_flow`, `update_map_local`, `create_scripting_rule`, `update_scripting_rule`, `toggle_rule`, `delete_rule` |
 | SSL Proxying        | `enable_ssl_proxying`, `disable_ssl_proxying`, `get_ssl_proxying_list`, `toggle_ssl_proxying_domain`                                                               |
