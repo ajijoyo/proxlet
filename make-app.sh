@@ -12,6 +12,13 @@ cp .build/release/Proxlet .build/release/proxlet-mcp "$APP/Contents/MacOS/"
 xcrun vtool -set-build-version macos 14.0 "$(xcrun --sdk macosx --show-sdk-version)" -replace \
   -output "$APP/Contents/MacOS/Proxlet" "$APP/Contents/MacOS/Proxlet"
 
+# Proxlet's license plus the LICENSE/NOTICE files of every dependency.
+cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
+find .build/checkouts -type f \( -name 'LICENSE*' -o -name 'NOTICE*' \) -not -path '*/Tests/*' | sort | while read -r file; do
+  printf '\n===== %s =====\n\n' "${file#.build/checkouts/}"
+  cat "$file"
+done > "$APP/Contents/Resources/ThirdPartyNotices.txt"
+
 # App icon from icon.jpg → AppIcon.icns (all sizes).
 ICONSET="build/AppIcon.iconset"
 rm -rf "$ICONSET" && mkdir -p "$ICONSET"
