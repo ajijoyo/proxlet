@@ -31,8 +31,9 @@ public final class FlowStore: @unchecked Sendable {
         do {
             try Paths.ensure()
             rotateIfNeeded()
-            try Self.appendLine(Self.encoder.encode(flow), to: Paths.flows)
+            // Body first: rotation deletes files older than the dropped log's last line.
             if let responseBody { BodyStore.saveIfImage(responseBody, for: flow) }
+            try Self.appendLine(Self.encoder.encode(flow), to: Paths.flows)
         } catch {
             NSLog("Proxlet: failed to write flow: \(error)")
         }
@@ -81,8 +82,20 @@ public final class FlowStore: @unchecked Sendable {
     private func rotateIfNeeded() {
         let size = (try? FileManager.default.attributesOfItem(atPath: Paths.flows.path)[.size] as? Int) ?? 0
         guard size > Self.maxFileSize else { return }
+        if let dropped = Self.modified(Paths.rotatedFlows) {
+            for dir in [Paths.bodies, Paths.webSockets] { Self.removeFiles(in: dir, olderThan: dropped) }
+        }
         try? FileManager.default.removeItem(at: Paths.rotatedFlows)
         try? FileManager.default.moveItem(at: Paths.flows, to: Paths.rotatedFlows)
+    }
+
+    private static func modified(_ url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    }
+
+    private static func removeFiles(in dir: URL, olderThan date: Date) {
+        let files = (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
+        for file in files where modified(file).map({ $0 < date }) ?? false { try? FileManager.default.removeItem(at: file) }
     }
 
     static let encoder: JSONEncoder = {

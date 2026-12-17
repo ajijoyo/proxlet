@@ -224,6 +224,24 @@ final class SystemTests: ProxletTestCase {
         XCTAssertTrue(WebSocketStore.load(flowID: old).isEmpty)
     }
 
+    func testRotationDeletesFilesOfTheDroppedLog() {
+        let saved = FlowStore.maxFileSize
+        FlowStore.maxFileSize = 200
+        defer { FlowStore.maxFileSize = saved }
+        let store = FlowStore()
+        let flows = (1...3).map { n in
+            Flow(request: ProxyRequest(method: "GET", url: "https://a/\(n).png", headers: [], body: Data()),
+                 response: ProxyResponse(status: 200, headers: [Header(name: "Content-Type", value: "image/png")], body: Data()),
+                 startedAt: Date(), mocked: false, error: nil)
+        }
+        WebSocketStore.append(WebSocketMessage(time: Date(), direction: "send", type: "text", size: 2, text: "hi"), flowID: flows[0].id)
+        for flow in flows { store.append(flow, responseBody: Data([1])) }
+        XCTAssertNil(BodyStore.load(flowID: flows[0].id), "its log was dropped by the second rotation")
+        XCTAssertTrue(WebSocketStore.load(flowID: flows[0].id).isEmpty)
+        XCTAssertNotNil(BodyStore.load(flowID: flows[1].id), "still in flows.1.jsonl")
+        XCTAssertNotNil(BodyStore.load(flowID: flows[2].id), "in flows.jsonl")
+    }
+
     func testLongTextIsCutAtACharacterBoundary() {
         for (char, pad) in [("é", 1), ("日", 0), ("😀", 1), ("😀", 2), ("😀", 3)] {
             let body = String(repeating: "a", count: pad) + String(repeating: char, count: Flow.maxBody / char.utf8.count + 1)
