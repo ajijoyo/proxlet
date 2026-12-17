@@ -116,11 +116,10 @@ func exportFlows(_ a: Args) throws -> String {
 }
 
 func clearSession(_: Args) throws -> String {
-    let ids = Set(FlowStore.load().map(\.id))
+    let count = FlowStore.load().count
     FlowStore().clear()
-    WebSocketStore.delete(flowIDs: ids)
     SharedState.update { $0.clearedAt = Date() }
-    return "Cleared \(ids.count) flows"
+    return "Cleared \(count) flows"
 }
 
 func getWebSocketMessages(_ a: Args) throws -> String {

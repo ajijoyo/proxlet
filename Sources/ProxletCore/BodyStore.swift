@@ -13,7 +13,7 @@ public enum BodyStore {
     static let maxImage = 10_000_000
 
     static func file(_ flowID: String) -> URL {
-        Paths.root.appendingPathComponent("bodies", isDirectory: true).appendingPathComponent(flowID)
+        Paths.bodies.appendingPathComponent(flowID)
     }
 
     static func isImage(_ headers: [Header]) -> Bool {

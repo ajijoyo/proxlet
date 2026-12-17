@@ -63,10 +63,13 @@ public final class FlowStore: @unchecked Sendable {
         try? out.write(to: Paths.flows, options: .atomic)
     }
 
+    /// Deletes every recorded flow, including the rotated log, image bodies and WebSocket messages.
     public func clear() {
         lock.lock()
         defer { lock.unlock() }
-        try? FileManager.default.removeItem(at: Paths.flows)
+        for url in [Paths.flows, Paths.rotatedFlows, Paths.bodies, Paths.webSockets] {
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     /// Reads all flows, oldest first.
@@ -78,9 +81,8 @@ public final class FlowStore: @unchecked Sendable {
     private func rotateIfNeeded() {
         let size = (try? FileManager.default.attributesOfItem(atPath: Paths.flows.path)[.size] as? Int) ?? 0
         guard size > Self.maxFileSize else { return }
-        let old = Paths.root.appendingPathComponent("flows.1.jsonl")
-        try? FileManager.default.removeItem(at: old)
-        try? FileManager.default.moveItem(at: Paths.flows, to: old)
+        try? FileManager.default.removeItem(at: Paths.rotatedFlows)
+        try? FileManager.default.moveItem(at: Paths.flows, to: Paths.rotatedFlows)
     }
 
     static let encoder: JSONEncoder = {

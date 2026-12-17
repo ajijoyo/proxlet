@@ -204,7 +204,7 @@ final class SystemTests: ProxletTestCase {
         XCTAssertNoThrow(try CertificateAuthority.remove(), "removing twice is fine")
     }
 
-    func testFlowLogRotatesAndClears() {
+    func testFlowLogRotatesAndClears() throws {
         let saved = FlowStore.maxFileSize
         FlowStore.maxFileSize = 200
         defer { FlowStore.maxFileSize = saved }
@@ -213,8 +213,25 @@ final class SystemTests: ProxletTestCase {
         store.append(flow("https://a/2"))
         XCTAssertEqual(FlowStore.load().map(\.url), ["https://a/2"], "the full log moved to flows.1.jsonl")
         XCTAssertTrue(FileManager.default.fileExists(atPath: Paths.root.appendingPathComponent("flows.1.jsonl").path))
+        let old = "flow-from-the-rotated-log"
+        WebSocketStore.append(WebSocketMessage(time: Date(), direction: "send", type: "text", size: 2, text: "hi"), flowID: old)
+        try FileManager.default.createDirectory(at: Paths.bodies, withIntermediateDirectories: true)
+        try Data([1]).write(to: BodyStore.file(old))
         store.clear()
         XCTAssertTrue(FlowStore.load().isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: Paths.rotatedFlows.path))
+        XCTAssertNil(BodyStore.load(flowID: old))
+        XCTAssertTrue(WebSocketStore.load(flowID: old).isEmpty)
+    }
+
+    func testLongTextIsCutAtACharacterBoundary() {
+        for (char, pad) in [("é", 1), ("日", 0), ("😀", 1), ("😀", 2), ("😀", 3)] {
+            let body = String(repeating: "a", count: pad) + String(repeating: char, count: Flow.maxBody / char.utf8.count + 1)
+            let text = Flow.text(Data(body.utf8))
+            XCTAssertTrue(text.hasPrefix(String(body.prefix(1000))), "\(char) +\(pad) became \(text.prefix(30))")
+            XCTAssertTrue(text.hasSuffix(" bytes total>"))
+        }
+        XCTAssertEqual(Flow.text(Data(repeating: 0x80, count: Flow.maxBody + 10)), "<binary \(Flow.maxBody + 10) bytes>")
     }
 
     func testAppNamesForOtherBrowsersAndOddURLs() {

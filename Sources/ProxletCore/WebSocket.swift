@@ -38,7 +38,7 @@ public enum WebSocketStore {
     static let lock = NSLock()
 
     static func file(_ flowID: String) -> URL {
-        Paths.root.appendingPathComponent("websockets", isDirectory: true).appendingPathComponent("\(flowID).jsonl")
+        Paths.webSockets.appendingPathComponent("\(flowID).jsonl")
     }
 
     public static func append(_ message: WebSocketMessage, flowID: String) {

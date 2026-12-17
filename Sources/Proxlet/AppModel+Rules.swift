@@ -35,12 +35,7 @@ extension AppModel {
     }
 
     func clearFlows() {
-        let ids = Set(flows.map(\.id))
         store.clear()
-        Task.detached {
-            WebSocketStore.delete(flowIDs: ids)
-            BodyStore.delete(flowIDs: ids)
-        }
         pending.removeAll()
         flows.removeAll()
     }

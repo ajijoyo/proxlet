@@ -155,7 +155,10 @@ public struct Flow: Codable, Identifiable, Hashable, Sendable {
     /// UTF-8 text bodies are kept up to 1 MB; binary bodies become a placeholder.
     static func text(_ data: Data) -> String {
         if data.isEmpty { return "" }
-        guard let s = String(data: data.prefix(maxBody), encoding: .utf8) else {
+        var end = data.startIndex + min(data.count, maxBody)
+        // Back up to a character boundary; a split UTF-8 character would make the whole body look binary.
+        for _ in 0..<3 where end < data.endIndex && data[end] & 0xC0 == 0x80 { end -= 1 }
+        guard let s = String(data: data[..<end], encoding: .utf8) else {
             return "<binary \(data.count) bytes>"
         }
         return data.count > maxBody ? s + "\n<truncated, \(data.count) bytes total>" : s

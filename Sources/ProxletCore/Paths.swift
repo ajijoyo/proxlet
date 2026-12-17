@@ -25,6 +25,9 @@ public enum Paths {
     public static var rules: URL { root.appendingPathComponent("rules", isDirectory: true) }
     public static var scripts: URL { root.appendingPathComponent("scripts", isDirectory: true) }
     public static var flows: URL { root.appendingPathComponent("flows.jsonl") }
+    static var rotatedFlows: URL { root.appendingPathComponent("flows.1.jsonl") }
+    static var bodies: URL { root.appendingPathComponent("bodies", isDirectory: true) }
+    static var webSockets: URL { root.appendingPathComponent("websockets", isDirectory: true) }
     public static var caCert: URL { root.appendingPathComponent("ca.pem") }
     public static var caKey: URL { root.appendingPathComponent("ca-key.pem") }
     public static var access: URL { root.appendingPathComponent("access.json") }
